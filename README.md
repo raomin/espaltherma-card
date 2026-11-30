@@ -8,6 +8,7 @@ The live drawing of your heat pump installation from the [ESPAltherma](https://g
   - the outdoor unit, the backup heater, the hot water tank and the house;
   - water pipes coloured by temperature, from blue (15°) to red (55°);
   - the fan spinning while the compressor runs, the 3-way valve's position and the water flow;
+  - the backup heater lit while one of its steps is on ("BUH Step1" and "BUH Step2" among the values ESPAltherma reads);
   - **Two zones:** on a bi-zone unit, once the mixed water temperature is among the values ESPAltherma reads, the house gets a direct zone (radiators) and a mixed zone (the floor loop) with its valve, each with its pump and its target.
 - **Taps:** tap a reading to open its history.
 - **Links:** the corner links open the board's web interface and, for an administrator, its device page in Home Assistant with every entity it publishes.
@@ -97,6 +98,7 @@ Keys of `entities`:
 | `bar` | water pressure |
 | `mode` | operation mode |
 | `err` | error type |
+| `buh`, `buh2` | the backup heater's first and second step |
 | `cop`, `heatKw`, `elecKw` | ESPAltherma's COP, heat output and electrical input of the moment |
 | `copHeat`, `heatHeat`, `elecHeat` | the day's heating COP, heat and electricity |
 | `copDhw`, `heatDhw`, `elecDhw` | the same for hot water |

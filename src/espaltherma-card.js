@@ -3,7 +3,7 @@
 //   card:      type: custom:espaltherma-card   (options: climate, power, energy, entities: {key: entity_id}, prefix, stats: top | bottom | false;
 //              a visual editor offers them)
 //   dashboard: strategy: {type: custom:espaltherma}   (options: climate, power, energy)
-const VERSION = "1.0.37";
+const VERSION = "1.0.38";
 
 // Entities, by the ids ESPAltherma's discovery gives them (built from the English labels, the same everywhere);
 // the Rotex definition names the leaving water and the 3-way valve its own way, the Hybrid, EBLQ 5-7kW and EWAQ ones
@@ -27,6 +27,8 @@ const FIND = {
   // (ESPAltherma #617)
   mode: /^sensor\.espaltherma_operation_mode$/, err: /^sensor\.espaltherma_(ou_)?error_type$/, iuErr: /^sensor\.espaltherma_iu_error_type$/,
   defrost: /^binary_sensor\.espaltherma_defrost_operation$/,
+  // the backup heater's two steps (the Rotex units name theirs "external heater")
+  buh: /^binary_sensor\.espaltherma_(buh_step1|external_heater)/, buh2: /^binary_sensor\.espaltherma_buh_step2/,
   // two-zone units: the mixed zone's temperature after its valve, its pump, the direct zone's pump and target
   mixed: /^sensor\.espaltherma_mixed_water_temp/, mixedKit: /^sensor\.espaltherma_ekmik_bizone_kit_mixed_leaving_water/,
   // an ECH2O unit (its [HPSU] values): the Daikin board's "Mixed water temp." and room values are not its own
@@ -185,6 +187,7 @@ svg.bizone #gLwtSet{display:none}
 @keyframes spin{to{transform:rotate(360deg)}}
 .valve path{fill:var(--ea-card);stroke:var(--ea-ink2);stroke-width:1.5}.valve path.shut{fill:var(--ea-ink2)}
 .comp #comp{fill:var(--primary-color);stroke:var(--primary-color)}
+.buhon #buh{fill:var(--primary-color);stroke:var(--primary-color)}
 .sens{fill:var(--ea-ink2)}
 @media (prefers-reduced-motion:reduce){.flowing .act .fl,#fan{animation:none!important}}
 .today{display:none;position:relative;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 20px;margin:6px 10px 2px;padding-right:26px;border-top:1px solid var(--ea-line);font-family:var(--paper-font-body1_-_font-family,sans-serif)}
@@ -216,9 +219,9 @@ const SVG = `<svg viewBox="0 0 800 560" role="img">
 <path class="ln" d="M234 212l32 12-32 12 32 12-32 12 32 12-32 12 32 12-32 12 32 12-32 12 32 12"/>
 <text class="tl" x="250" y="192" text-anchor="middle" data-t="Heat exchanger"></text>
 <g id="gMain" class="br act"><path class="pipe" id="pSup" d="M270 220H330V90H470"/><path class="pipe" id="pRet" d="M572 525H300V340H270"/></g>
-<rect class="eq" x="318" y="108" width="24" height="54" rx="8"/>
+<g class="click" id="gBuh" data-key="buh"><rect class="eq" id="buh" x="318" y="108" width="24" height="54" rx="8"/>
 <path class="ln" d="M330 114v4l-6 4 12 6-12 6 12 6-12 6 6 4v6" style="stroke:var(--ea-hot)"/>
-<text class="tl" x="310" y="140" text-anchor="end" data-t="Backup heater"></text>
+<text class="tl" x="310" y="140" text-anchor="end" data-t="Backup heater"></text></g>
 <g class="click dhw" data-key="tank"><rect class="eq" x="590" y="28" width="150" height="236" rx="34"/>
 <rect id="tankFill" x="594" y="32" width="142" height="228" rx="31" style="opacity:.2"/></g>
 <path class="eq" d="M580 360L685 292L790 360V540H580Z" style="stroke-linejoin:round"/>
@@ -425,6 +428,10 @@ class EspalthermaCard extends HTMLElement {
     q("#gDhw").classList.toggle("act", !!v3); q("#gSp").classList.toggle("act", !v3);
     q("#vR").classList.toggle("shut", !v3); q("#vB").classList.toggle("shut", !!v3);
     svg.classList.toggle("flowing", !!pump); svg.classList.toggle("comp", inv > 0); svg.classList.toggle("fanon", inv > 0);
+    // The backup heater is on with either of its steps: some units switch the second one alone (ESPAltherma #726).
+    // A tap opens the step that is on, the first one when none is.
+    svg.classList.toggle("buhon", !!(on("buh") || on("buh2")));
+    q("#gBuh").dataset.key = !on("buh") && (on("buh2") || on("buh") == null) ? "buh2" : "buh";
     tx("sInv", inv == null ? "" : inv > 0 ? inv + " " + invU : tr(hass, "Resting"));
     // measured once displayed: a text not on screen yet has no width
     requestAnimationFrame(() => { fit(q("#lComp"), 70); fit(q("#sInv"), 70); });
