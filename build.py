@@ -4,6 +4,7 @@ web page translations (web/i18n/<lang>.json) so the drawing reads the same in Ho
     python build.py                       # translations downloaded from the ESPAltherma repository
     python build.py ../ESPAltherma        # translations of a local ESPAltherma checkout
 """
+import html
 import json
 import os
 import re
@@ -32,7 +33,10 @@ own = set(re.findall(r'"([^"]+)": "', re.search(r"const OWN = \{(.*?)\n\};", src
 i18n, missing = {}, {}
 for lang in LANGS:
     d = translations(lang)
-    i18n[lang] = {t: d[t] for t in sorted(texts) if d.get(t)}
+    # Escape the fetched translations: they come from the ESPAltherma web page's own repository (not
+    # verified here) and some card code paths place texts via innerHTML, so unescaped HTML/script
+    # content in a translation could run as stored XSS in Home Assistant.
+    i18n[lang] = {t: html.escape(d[t]) for t in sorted(texts) if d.get(t)}
     missing[lang] = sorted(t for t in texts if not d.get(t) and t not in own)
 out = src.replace("/*I18N*/{}", json.dumps(i18n, ensure_ascii=False, separators=(",", ":")))
 os.makedirs(os.path.join(HERE, "dist"), exist_ok=True)
